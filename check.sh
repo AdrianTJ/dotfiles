@@ -40,7 +40,9 @@ for f in .zshrc .gitconfig .gitignore_global .editorconfig .local/bin/.functions
   [[ -L "$smoke_home/$f" && -e "$smoke_home/$f" ]] || { echo "not linked or dangling: ~/$f" >&2; exit 1; }
 done
 [[ -f "$smoke_home/.gitconfig.local" ]] || { echo "missing ~/.gitconfig.local" >&2; exit 1; }
-if HOME="$smoke_home" XDG_CONFIG_HOME="$smoke_home/.config" ./install.sh --no-brew 2>&1 | grep -q 'backed up'; then
+second_log="$smoke_home/second-run.log"
+HOME="$smoke_home" XDG_CONFIG_HOME="$smoke_home/.config" ./install.sh --no-brew >"$second_log" 2>&1
+if grep -q 'backed up' "$second_log"; then
   echo "second install run was not idempotent" >&2
   exit 1
 fi
