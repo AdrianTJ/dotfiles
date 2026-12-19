@@ -38,6 +38,6 @@ __pycache__/
 .mypy_cache/
 .pytest_cache/
 node_modules/
-.DS_Store
-target/          # rust/cargo build output
+# Rust/Cargo build output
+target/
 *.log
