@@ -6,20 +6,22 @@
 #   ./install.sh --no-brew  # symlink only, skip Homebrew/package install
 #   ./install.sh --help
 #
-# Safe to re-run: existing real files are backed up to <file>.bak once, and
-# symlinks that already point where we want are left alone.
+# Safe to re-run: anything real in the way (file, dir, or foreign symlink) is
+# moved to <file>.bak-<timestamp> once, and links already pointing where we
+# want are left alone.
 
 set -euo pipefail
 
 # Resolve the directory this script lives in (the repo root), even via symlink.
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STAMP="$(date +%Y%m%d%H%M%S)"
 
 WITH_BREW=1
 for arg in "$@"; do
     case "$arg" in
         --no-brew) WITH_BREW=0 ;;
         -h|--help)
-            sed -n '3,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+            sed -n '3,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
             exit 0 ;;
         *) printf 'Unknown option: %s\n' "$arg" >&2; exit 2 ;;
     esac
@@ -83,6 +85,13 @@ else
     GHOSTTY_DEST="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config"
 fi
 
+# Is $1 a symlink pointing somewhere inside this repo?
+ours() {
+    [[ -L "$1" ]] || return 1
+    local dest; dest="$(readlink "$1")"
+    [[ "$dest" == "$DOTFILES"/* ]]
+}
+
 # source -> destination pairs
 link() {
     local src="$DOTFILES/$1" dest="$2"
@@ -94,10 +103,14 @@ link() {
         ok "$dest (already linked)"
         return
     fi
-    # Back up a real file/dir (once) before replacing it.
-    if [[ -e "$dest" && ! -L "$dest" ]]; then
-        mv "$dest" "$dest.bak"
-        warn "backed up existing $dest -> $dest.bak"
+    # Move aside anything in the way: a real file/dir, or a symlink that is
+    # not ours. A stale link of ours can simply be replaced.
+    if [[ -L "$dest" ]] && ours "$dest"; then
+        :
+    elif [[ -e "$dest" || -L "$dest" ]]; then
+        local backup="$dest.bak-$STAMP"
+        mv "$dest" "$backup"
+        warn "backed up existing $dest -> $(basename "$backup")"
     fi
     ln -sfn "$src" "$dest"
     ok "$dest"
@@ -109,6 +122,14 @@ link ".gitconfig"        "$HOME/.gitconfig"
 link ".gitignore_global" "$HOME/.gitignore_global"
 link ".editorconfig"     "$HOME/.editorconfig"
 link "ghostty_config"    "$GHOSTTY_DEST"
+
+# Use the repo's tracked hooks (pre-push runs check.sh).
+if [[ -z "${DOTFILES_SMOKE_TEST:-}" ]] && command -v git >/dev/null 2>&1 \
+   && git -C "$DOTFILES" rev-parse --git-dir >/dev/null 2>&1 \
+   && [[ "$(git -C "$DOTFILES" config --get core.hooksPath 2>/dev/null || true)" != ".githooks" ]]; then
+    git -C "$DOTFILES" config core.hooksPath .githooks
+    ok "enabled repo git hooks (.githooks)"
+fi
 
 # ---------------------------------------------------------------------------
 # 3. App config that cannot be symlinked
