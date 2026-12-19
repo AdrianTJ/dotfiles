@@ -1,11 +1,10 @@
 # 🐚 dotfiles
 
-A clean, minimal macOS setup focused on a fast terminal, a sane git workflow,
-and a polyglot dev environment (Python · Go · Rust · TypeScript · LaTeX).
+A clean, minimal macOS setup focused on a fast terminal, a sane git workflow, and a polyglot dev environment (Python · Go · Rust · TypeScript · LaTeX).
 
-Everything optional is **guarded** — a config is a no-op on a machine where the
-underlying tool isn't installed yet, so these files are safe to drop onto a
-fresh Mac before you've finished `brew install`-ing everything.
+Everything optional is **guarded** — a config is a no-op on a machine where the underlying tool isn't installed yet, so these files are safe to drop onto a fresh Mac before you've finished `brew install`-ing everything.
+
+Agent harness configs (pi, Claude Code, codex) live in the separate [harness-configs](https://github.com/AdrianTJ/harness-configs) repo; run its `install.sh` after this one.
 
 ## 📦 What's inside
 
@@ -32,11 +31,10 @@ One command from the repo directory:
 It will:
 
 1. Install Homebrew (if missing) and everything in the [`Brewfile`](Brewfile) via `brew bundle` — CLI tools, `gh`, Ghostty, and the JetBrainsMono Nerd Font — then clone Oh My Zsh into `~/.oh-my-zsh` for the prompt.
-2. Symlink every config into place (backing up any existing real file to
-   `<file>.bak` first).
-3. Apply the config that can't be symlinked — Handy's dictation settings plus
-   the paste helper it depends on (a no-op when Handy isn't installed).
-4. Create `~/.gitconfig.local` with a git-identity skeleton for you to edit.
+2. Symlink every config into place (anything in the way — file, directory, or foreign symlink — is moved to `<file>.bak-<timestamp>` first).
+3. Enable the repo's tracked git hooks (`core.hooksPath .githooks`).
+4. Apply the config that can't be symlinked — Handy's dictation settings plus the paste helper it depends on (a no-op when Handy isn't installed).
+5. Create `~/.gitconfig.local` with a git-identity skeleton for you to edit.
 
 It's **idempotent** — re-run it any time; already-correct links are skipped.
 
@@ -45,8 +43,7 @@ It's **idempotent** — re-run it any time; already-correct links are skipped.
 ./install.sh --help
 ```
 
-After it runs, edit your identity (this repo is public, so it's kept out of the
-tracked `.gitconfig`):
+After it runs, edit your identity (this repo is public, so it's kept out of the tracked `.gitconfig`):
 
 ```bash
 $EDITOR ~/.gitconfig.local     # set name + email
@@ -66,21 +63,15 @@ brew install --cask ghostty font-jetbrains-mono-nerd-font \
                     handy hyperkey rectangle stats
 ```
 
-Nothing here breaks if a tool is missing — you'll just get the plain version of
-that feature until you install it.
+Nothing here breaks if a tool is missing — you'll just get the plain version of that feature until you install it.
 
 ## ✅ Checks
 
 ```bash
-git config core.hooksPath .githooks   # run the checks before every push
 bash check.sh                         # or run them by hand
 ```
 
-`check.sh` runs shellcheck, bash and zsh syntax checks, JSON validation, a scan
-for credential-looking tracked files, and an install smoke test in a throwaway
-`$HOME` (links resolve, a second run is a no-op, unknown flags are rejected).
-It needs `shellcheck` and `jq` (both in the Brewfile). CI runs the same script on
-Linux and macOS, and on macOS also checks that the Brewfile parses.
+`install.sh` enables the pre-push hook for you (`git config core.hooksPath .githooks`). `check.sh` runs shellcheck, bash and zsh syntax checks, JSON validation, a scan for credential-looking tracked files and secret-like content, and an install smoke test in a throwaway `$HOME` (links resolve, conflicts are backed up, a second run is a no-op, unknown flags are rejected). It needs `shellcheck` and `jq` (both in the Brewfile). CI runs the same script on Linux and macOS, and on macOS also checks that the Brewfile parses.
 
 ## ✨ Shell functions
 
@@ -96,54 +87,34 @@ Defined in [`.functions`](.functions):
 
 ## 🔧 Git defaults
 
-Enabled in [`.gitconfig`](.gitconfig): `push.autoSetupRemote` (first push needs no `-u`),
-rebase-on-pull, prune-on-fetch, `rerere`, histogram diffs, and `zdiff3`
-conflict markers.
+Enabled in [`.gitconfig`](.gitconfig): `push.autoSetupRemote` (first push needs no `-u`), rebase-on-pull, prune-on-fetch, `rerere`, histogram diffs, and `zdiff3` conflict markers.
 
 ## 🐚 Shell features (`.zshrc`)
 
 - **History** — shared across sessions, de-duplicated, timestamped, 50k entries.
-- **Navigation** — `AUTO_CD` (type a dir to enter it), `AUTO_PUSHD`, and
-  case-insensitive completion.
+- **Navigation** — `AUTO_CD` (type a dir to enter it), `AUTO_PUSHD`, and case-insensitive completion.
 - **Plugins** — `zsh-autosuggestions` + `zsh-syntax-highlighting`.
 - **[eza](https://github.com/eza-community/eza)** — `ls`/`ll`/`lt` (tree) with git awareness.
 - **[Oh My Zsh](https://ohmyzsh.sh)** — the prompt (`candy` theme), with no plugins.
 
-Core tools (`cat`, `rm`) are intentionally left untouched — `bat` is available
-as `catp` and safe delete as `del`, so scripts and other machines behave normally.
+Core tools (`cat`, `rm`) are intentionally left untouched — `bat` is available as `catp` and safe delete as `del`, so scripts and other machines behave normally.
 
 ## 🎙️ Handy dictation
 
-[Handy](https://github.com/cjpais/Handy) transcribes locally — no audio leaves
-the machine. On a fresh Mac the order matters:
+[Handy](https://github.com/cjpais/Handy) transcribes locally — no audio leaves the machine. On a fresh Mac the order matters:
 
 1. `brew bundle` installs Handy and Hyperkey (see [`Brewfile`](Brewfile)).
-2. **Launch Handy once** and finish onboarding — grant Microphone and
-   **Accessibility**, pick a speech model. Handy only writes its settings store
-   on first launch, and `apply.sh` has nothing to write until that exists.
+2. **Launch Handy once** and finish onboarding — grant Microphone and **Accessibility**, pick a speech model. Handy only writes its settings store on first launch, and `apply.sh` has nothing to write until that exists.
 3. Re-run `./install.sh`, or just `./handy/apply.sh` (it is idempotent).
 
-[`handy/apply.sh`](handy/apply.sh) carries the full rationale for every setting
-in its header. In brief, the non-obvious ones:
+[`handy/apply.sh`](handy/apply.sh) carries the full rationale for every setting in its header. In brief, the non-obvious ones:
 
-- **Hyperkey is a dependency, not a preference.** The hotkey is
-  `Ctrl+Opt+Shift+Cmd+Space`, and `keyboard_implementation = tauri` is pinned
-  *because* Hyperkey ORs every modifier into each key event instead of emitting
-  the `flagsChanged` events Handy's default tracker reads. Install Handy without
-  Hyperkey and the binding registers but never fires.
-- **`paste_method = external_script`.** Handy's own macOS paste chord is
-  synthesised by `enigo`, whose key events are silently ignored by
-  Chromium/Electron targets (VS Code, Slack, Discord, Electron-based terminals —
-  nothing is pasted and Handy still logs success). AppleScript's System Events
-  sends the same chord with correct modifier tracking and works everywhere, so
-  `apply.sh` installs [`handy/paste.sh`](handy/paste.sh) to
-  `~/.local/bin/handy-paste` and points Handy at it.
-- **`clipboard_handling = copy_to_clipboard`** leaves the transcript on the
-  clipboard, so an insertion that fails can still be pasted by hand.
+- **Hyperkey is a dependency, not a preference.** The hotkey is `Ctrl+Opt+Shift+Cmd+Space`, and `keyboard_implementation = tauri` is pinned *because* Hyperkey ORs every modifier into each key event instead of emitting the `flagsChanged` events Handy's default tracker reads. Install Handy without Hyperkey and the binding registers but never fires.
+- **`paste_method = external_script`.** Handy's own macOS paste chord is synthesised by `enigo`, whose key events are silently ignored by Chromium/Electron targets (VS Code, Slack, Discord, Electron-based terminals — nothing is pasted and Handy still logs success). AppleScript's System Events sends the same chord with correct modifier tracking and works everywhere, so `apply.sh` installs [`handy/paste.sh`](handy/paste.sh) to `~/.local/bin/handy-paste` and points Handy at it.
+- **`clipboard_handling = copy_to_clipboard`** leaves the transcript on the clipboard, so an insertion that fails can still be pasted by hand.
 - **The custom dictionary is retired** (2026-09-13). Handy matched `custom_words` fuzzily (Levenshtein + Soundex + n-grams), so any term that merely *sounded* like everyday English silently rewrote ordinary dictation — "Perplexity" ate "a problem". The list is gone; `apply.sh` removes the key from the store via a `null` marker in the fragment.
 
-The paste helper sends its chord via System Events, so Handy needs
-**Accessibility** permission for it to work.
+The paste helper sends its chord via System Events, so Handy needs **Accessibility** permission for it to work.
 
 ## 🎨 Terminal aesthetic
 
