@@ -64,7 +64,7 @@ command -v bat >/dev/null && alias catp='bat --paging=never'   # pretty cat, opt
 # ---------------------------------------------------------------------------
 # Custom shell functions
 # ---------------------------------------------------------------------------
-source ~/.local/bin/.functions
+[[ -f ~/.local/bin/.functions ]] && source ~/.local/bin/.functions
 
 # ---------------------------------------------------------------------------
 # Syntax highlighting (keep last: it must wrap every widget and keybinding)
